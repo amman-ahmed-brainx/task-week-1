@@ -20,7 +20,6 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
   @override
   void initState() {
     super.initState();
-    // In a real app, this would be fetched from an API
     product = Product.fromJson(dummyProducts.firstWhere((p) => p['id'] == widget.productId));
   }
 

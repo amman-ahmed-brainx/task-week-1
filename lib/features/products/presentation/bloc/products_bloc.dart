@@ -14,7 +14,6 @@ class ProductsBloc extends Bloc<ProductsEvent, ProductsState> {
   Future<void> _onLoadProducts(LoadProducts event, Emitter<ProductsState> emit) async {
     emit(ProductsLoading());
     try {
-      // Simulate API call delay
       await Future.delayed(const Duration(seconds: 1));
 
       final products = dummyProducts.map((json) => Product.fromJson(json)).toList();
