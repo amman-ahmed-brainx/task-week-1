@@ -2,6 +2,7 @@ import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:dio/dio.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
 import 'core/network/api_service/api_service.dart';
 import 'core/network/dio_service.dart';
 import 'core/network/endpoints/api_endpoints.dart';
@@ -13,6 +14,13 @@ import 'features/example_feature/data/repositories/item_repository_impl.dart';
 import 'features/example_feature/domain/repositories/item_repository.dart';
 import 'features/example_feature/domain/usecases/get_items_usecase.dart';
 import 'features/example_feature/presentation/bloc/item_bloc.dart';
+import 'features/in_app_purchase/data/datasources/iap_data_source.dart';
+import 'features/in_app_purchase/data/repositories/iap_repository_impl.dart';
+import 'features/in_app_purchase/domain/repositories/iap_repository.dart';
+import 'features/in_app_purchase/domain/usecases/get_products.dart';
+import 'features/in_app_purchase/domain/usecases/purchase_product.dart';
+import 'features/in_app_purchase/domain/usecases/restore_purchases.dart';
+import 'features/in_app_purchase/presentation/bloc/in_app_purchase_bloc.dart';
 
 final sl = GetIt.instance;
 
@@ -31,7 +39,12 @@ Future<void> init() async {
     return DioService(
       dioClient: sl<Dio>(),
       globalCacheOptions: cacheOptions,
-      interceptors: [ApiInterceptor(), DioCacheInterceptor(options: cacheOptions), if (kDebugMode) LoggingInterceptor(), RefreshTokenInterceptor(dioClient: sl<Dio>())],
+      interceptors: [
+        ApiInterceptor(),
+        DioCacheInterceptor(options: cacheOptions),
+        if (kDebugMode) LoggingInterceptor(),
+        RefreshTokenInterceptor(dioClient: sl<Dio>()),
+      ],
     );
   });
 
@@ -49,4 +62,22 @@ Future<void> init() async {
 
   // Bloc
   sl.registerFactory(() => ItemBloc(getItemsUseCase: sl()));
+
+  /// In-App Purchase Feature
+  // Core
+  sl.registerLazySingleton<InAppPurchase>(() => InAppPurchase.instance);
+
+  // Data sources
+  sl.registerLazySingleton<IAPDataSource>(() => IAPDataSourceImpl(sl<InAppPurchase>()));
+
+  // Repository
+  sl.registerLazySingleton<IAPRepository>(() => IAPRepositoryImpl(sl<IAPDataSource>()));
+
+  // Use cases
+  sl.registerLazySingleton(() => GetProductsUseCase(sl<IAPRepository>()));
+  sl.registerLazySingleton(() => PurchaseProductUseCase(sl<IAPRepository>()));
+  sl.registerLazySingleton(() => RestorePurchasesUseCase(sl<IAPRepository>()));
+
+  // Bloc
+  sl.registerFactory(() => InAppPurchaseBloc(getProducts: sl(), purchaseProduct: sl(), restorePurchases: sl()));
 }
