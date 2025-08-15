@@ -6,6 +6,7 @@ import '../../../features/cart/presentation/pages/cart_page.dart';
 import '../../../features/profile/presentation/pages/profile_page.dart';
 import '../../../features/profile/presentation/pages/theme_settings_page.dart';
 import '../../../features/in_app_purchase/presentation/pages/in_app_purchase_page.dart';
+import '../../../features/profile/presentation/pages/coin_history_page.dart';
 import '../widgets/shell_scaffold.dart';
 
 class AppRouter {
@@ -15,6 +16,7 @@ class AppRouter {
   static const String profileRoute = 'profile';
   static const String inAppPurchaseRoute = 'in-app-purchase';
   static const String themeSettingsRoute = 'theme-settings';
+  static const String coinHistoryRoute = 'coin-history';
 
   static final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> shellNavigatorKey = GlobalKey<NavigatorState>();
@@ -51,6 +53,12 @@ class AppRouter {
                 name: themeSettingsRoute,
                 parentNavigatorKey: rootNavigatorKey,
                 builder: (context, state) => const ThemeSettingsPage(),
+              ),
+              GoRoute(
+                path: 'coin-history',
+                name: coinHistoryRoute,
+                parentNavigatorKey: rootNavigatorKey,
+                builder: (context, state) => const CoinHistoryPage(),
               ),
             ],
           ),

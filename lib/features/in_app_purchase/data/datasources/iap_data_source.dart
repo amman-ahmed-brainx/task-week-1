@@ -7,47 +7,86 @@ abstract class IAPDataSource {
   Future<List<ProductModel>> getProducts();
   Future<bool> purchaseProduct(String productId);
   Future<bool> restorePurchases();
-  Future<bool> verifyPurchase(String productId);
-  Stream<PurchaseStatus> get purchaseStream;
 }
 
 class IAPDataSourceImpl implements IAPDataSource {
   final InAppPurchase _inAppPurchase;
   final StreamController<PurchaseStatus> _purchaseController;
   late StreamSubscription<List<PurchaseDetails>> _subscription;
+  final Map<String, ProductDetails> _cachedProductDetails = {};
+  bool _isInitialized = false;
+  static const _kProductIds = <String>['coins_100', 'coins_500'];
 
-  static const _kProductIds = <String>['product_1', 'product_2'];
-
-  IAPDataSourceImpl(this._inAppPurchase) : _purchaseController = StreamController<PurchaseStatus>.broadcast() {
+  IAPDataSourceImpl(this._inAppPurchase)
+    : _purchaseController = StreamController<PurchaseStatus>.broadcast() {
     _initStoreInfo();
   }
 
   Future<void> _initStoreInfo() async {
-    final Stream<List<PurchaseDetails>> purchaseUpdates = _inAppPurchase.purchaseStream;
+    final Stream<List<PurchaseDetails>> purchaseUpdates =
+        _inAppPurchase.purchaseStream;
     _subscription = purchaseUpdates.listen(
       _handlePurchaseUpdates,
       onDone: () {
         _subscription.cancel();
       },
     );
+
+    await _loadAndCacheProductDetails();
+  }
+
+  Future<void> _loadAndCacheProductDetails() async {
+    try {
+      final ProductDetailsResponse response = await _inAppPurchase
+          .queryProductDetails(_kProductIds.toSet());
+      if (response.error == null) {
+        for (final productDetails in response.productDetails) {
+          _cachedProductDetails[productDetails.id] = productDetails;
+        }
+        _isInitialized = true;
+        Logger().d('Product details cached: ${_cachedProductDetails.keys}');
+      }
+    } catch (e) {
+      Logger().e('Failed to cache product details: $e');
+    }
   }
 
   void _handlePurchaseUpdates(List<PurchaseDetails> purchaseDetailsList) {
     purchaseDetailsList.forEach((PurchaseDetails purchaseDetails) async {
+      Logger().d(
+        'Purchase Status: ${purchaseDetails.status} for ${purchaseDetails.productID}',
+      );
+
       if (purchaseDetails.status == PurchaseStatus.pending) {
+        Logger().d('Purchase pending for ${purchaseDetails.productID}');
         _purchaseController.add(PurchaseStatus.pending);
       } else if (purchaseDetails.status == PurchaseStatus.error) {
+        Logger().e(
+          'Purchase Error: ${purchaseDetails.error} for ${purchaseDetails.productID}',
+        );
         _purchaseController.add(PurchaseStatus.error);
-      } else if (purchaseDetails.status == PurchaseStatus.purchased || purchaseDetails.status == PurchaseStatus.restored) {
-        bool valid = await _verifyPurchase(purchaseDetails);
-        if (valid) {
-          _purchaseController.add(purchaseDetails.status == PurchaseStatus.purchased ? PurchaseStatus.purchased : PurchaseStatus.restored);
-        } else {
-          _purchaseController.add(PurchaseStatus.error);
+
+        if (purchaseDetails.pendingCompletePurchase) {
+          Logger().d(
+            'Completing failed purchase for ${purchaseDetails.productID}',
+          );
+          await _inAppPurchase.completePurchase(purchaseDetails);
         }
-      }
-      if (purchaseDetails.pendingCompletePurchase) {
-        await _inAppPurchase.completePurchase(purchaseDetails);
+      } else if (purchaseDetails.status == PurchaseStatus.purchased ||
+          purchaseDetails.status == PurchaseStatus.restored) {
+        Logger().d('Purchase successful for ${purchaseDetails.productID}');
+
+        _purchaseController.add(
+          purchaseDetails.status == PurchaseStatus.purchased
+              ? PurchaseStatus.purchased
+              : PurchaseStatus.restored,
+        );
+
+        if (purchaseDetails.pendingCompletePurchase) {
+          Logger().d('Completing purchase for ${purchaseDetails.productID}');
+          await _inAppPurchase.completePurchase(purchaseDetails);
+          Logger().d('Purchase completed for ${purchaseDetails.productID}');
+        }
       }
     });
   }
@@ -55,11 +94,14 @@ class IAPDataSourceImpl implements IAPDataSource {
   @override
   Future<List<ProductModel>> getProducts() async {
     try {
-      final ProductDetailsResponse response = await _inAppPurchase.queryProductDetails(_kProductIds.toSet());
+      final ProductDetailsResponse response = await _inAppPurchase
+          .queryProductDetails(_kProductIds.toSet());
       if (response.error != null) {
         throw Exception('Error loading products: ${response.error}');
       }
-      return response.productDetails.map((details) => ProductModel.fromProductDetails(details)).toList();
+      return response.productDetails
+          .map((details) => ProductModel.fromProductDetails(details))
+          .toList();
     } catch (e, s) {
       Logger().e('Failed to load products', error: e, stackTrace: s);
       throw Exception('Failed to load products');
@@ -68,19 +110,21 @@ class IAPDataSourceImpl implements IAPDataSource {
 
   @override
   Future<bool> purchaseProduct(String productId) async {
-    final ProductDetailsResponse response = await _inAppPurchase.queryProductDetails({productId});
-
-    if (response.error != null) {
-      throw Exception('Error loading product: ${response.error}');
+    if (!_isInitialized || !_cachedProductDetails.containsKey(productId)) {
+      await _loadAndCacheProductDetails();
     }
 
-    if (response.productDetails.isEmpty) {
-      throw Exception('Product not found');
+    final productDetails = _cachedProductDetails[productId];
+    if (productDetails == null) {
+      throw Exception('Product not found: $productId');
     }
 
-    final PurchaseParam purchaseParam = PurchaseParam(productDetails: response.productDetails.first);
+    final PurchaseParam purchaseParam = PurchaseParam(
+      productDetails: productDetails,
+    );
 
-    return _inAppPurchase.buyNonConsumable(purchaseParam: purchaseParam);
+    Logger().d('Initiating purchase for: $productId');
+    return _inAppPurchase.buyConsumable(purchaseParam: purchaseParam);
   }
 
   @override
@@ -93,24 +137,9 @@ class IAPDataSourceImpl implements IAPDataSource {
     }
   }
 
-  @override
-  Future<bool> verifyPurchase(String productId) async {
-    // Implement your purchase verification logic here
-    // This might involve checking with your backend server
-    return true;
-  }
-
-  Future<bool> _verifyPurchase(PurchaseDetails purchaseDetails) async {
-    // Add your verification logic here
-    // For iOS, you might want to verify the receipt with App Store
-    return true;
-  }
-
-  @override
-  Stream<PurchaseStatus> get purchaseStream => _purchaseController.stream;
-
   void dispose() {
     _subscription.cancel();
     _purchaseController.close();
+    _cachedProductDetails.clear();
   }
 }

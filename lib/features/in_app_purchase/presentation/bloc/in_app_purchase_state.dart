@@ -20,9 +20,24 @@ class ProductsLoaded extends InAppPurchaseState {
   List<Object> get props => [products];
 }
 
-class PurchaseLoading extends InAppPurchaseState {}
+class PurchaseLoading extends InAppPurchaseState {
+  final String productId;
+  final List<ProductEntity> products;
 
-class PurchaseSuccess extends InAppPurchaseState {}
+  const PurchaseLoading({required this.productId, required this.products});
+
+  @override
+  List<Object> get props => [productId, products];
+}
+
+class PurchaseSuccess extends InAppPurchaseState {
+  final int coinAmount;
+
+  const PurchaseSuccess({required this.coinAmount});
+
+  @override
+  List<Object> get props => [coinAmount];
+}
 
 class PurchaseError extends InAppPurchaseState {
   final String message;

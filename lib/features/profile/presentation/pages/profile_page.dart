@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../config/routes/app_router.dart';
+import '../cubit/coins_cubit.dart';
 
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key});
@@ -8,7 +10,25 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: const Text('Profile'),
+        actions: [
+          BlocBuilder<CoinsCubit, CoinsState>(
+            builder: (context, state) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Icon(Icons.monetization_on, color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 4),
+                    Text('${state.totalCoins}', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.primary)),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -17,7 +37,8 @@ class ProfilePage extends StatelessWidget {
           _buildSection(
             title: 'Account',
             items: [
-              _MenuItem(icon: Icons.shopping_bag_outlined, title: 'Products', onTap: () => context.pushNamed(AppRouter.inAppPurchaseRoute)),
+              _MenuItem(icon: Icons.currency_bitcoin, title: 'Buy Coins', onTap: () => context.pushNamed(AppRouter.inAppPurchaseRoute)),
+              _MenuItem(icon: Icons.history, title: 'Coin History', onTap: () => context.pushNamed(AppRouter.coinHistoryRoute)),
               const _MenuItem(icon: Icons.favorite_outline, title: 'Wishlist', onTap: null),
               const _MenuItem(icon: Icons.local_shipping_outlined, title: 'Orders', onTap: null),
             ],

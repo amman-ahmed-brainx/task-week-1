@@ -15,32 +15,32 @@
   ],
   "products" : [
     {
-      "displayPrice" : "1",
+      "displayPrice" : "10",
       "familyShareable" : false,
       "internalID" : "7AAC87A2",
       "localizations" : [
         {
-          "description" : "This is an apple",
-          "displayName" : "Apple",
+          "description" : "With 100 coins you can get $10 discount in your cart",
+          "displayName" : "100 coins",
           "locale" : "en_US"
         }
       ],
-      "productID" : "product_1",
+      "productID" : "coins_100",
       "referenceName" : "Product 1",
       "type" : "Consumable"
     },
     {
-      "displayPrice" : "2",
+      "displayPrice" : "30",
       "familyShareable" : false,
       "internalID" : "1E5B0143",
       "localizations" : [
         {
-          "description" : "This is a banana",
-          "displayName" : "Bannana",
+          "description" : "With 500 coins you can get a discount of $50 in your cart",
+          "displayName" : "500 coins",
           "locale" : "en_US"
         }
       ],
-      "productID" : "product_2",
+      "productID" : "coins_500",
       "referenceName" : "Product 2",
       "type" : "Consumable"
     }

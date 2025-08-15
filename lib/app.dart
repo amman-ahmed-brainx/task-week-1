@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:task_week_1/di.dart';
 import 'package:task_week_1/features/cart/presentation/bloc/cart_bloc.dart';
 import 'package:task_week_1/features/in_app_purchase/presentation/bloc/in_app_purchase_bloc.dart';
+import 'package:task_week_1/features/profile/presentation/cubit/coins_cubit.dart';
 
 import 'config/routes/app_router.dart';
 import 'config/theme/app_theme.dart';
@@ -24,6 +25,7 @@ class MyApp extends StatelessWidget {
         BlocProvider<LocalizationCubit>(create: (context) => LocalizationCubit()),
         BlocProvider<CartBloc>(create: (context) => CartBloc()),
         BlocProvider<InAppPurchaseBloc>(create: (context) => InAppPurchaseBloc(getProducts: sl(), purchaseProduct: sl(), restorePurchases: sl())),
+        BlocProvider<CoinsCubit>(create: (context) => CoinsCubit()),
       ],
       child: BlocBuilder<LocalizationCubit, LocalizationModel>(
         builder: (context, localization) {

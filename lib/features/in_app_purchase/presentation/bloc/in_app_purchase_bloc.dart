@@ -26,19 +26,68 @@ class InAppPurchaseBloc extends Bloc<InAppPurchaseEvent, InAppPurchaseState> {
 
   Future<void> _onLoadProducts(LoadProducts event, Emitter<InAppPurchaseState> emit) async {
     emit(InAppPurchaseLoading());
+    Log.d(runtimeType, 'Loading IAP products...');
     final result = await getProducts(NoParams());
-    result.fold((failure) => emit(PurchaseError('Failed to load products')), (products) => emit(ProductsLoaded(products)));
+    result.fold(
+      (failure) {
+        Log.e(runtimeType, 'Failed to load products: $failure');
+        emit(PurchaseError('Failed to load products'));
+      },
+      (products) {
+        Log.d(runtimeType, 'Successfully loaded ${products.length} products');
+        emit(ProductsLoaded(products));
+      },
+    );
   }
 
   Future<void> _onPurchaseProduct(PurchaseProduct event, Emitter<InAppPurchaseState> emit) async {
-    emit(PurchaseLoading());
+    final List<ProductEntity> currentProducts =
+        state is ProductsLoaded
+            ? (state as ProductsLoaded).products
+            : state is PurchaseLoading
+            ? (state as PurchaseLoading).products
+            : const [];
+
+    Log.d(runtimeType, 'Initiating purchase for product: ${event.productId}');
+    emit(PurchaseLoading(productId: event.productId, products: currentProducts));
+
     final result = await purchaseProduct(event.productId);
-    result.fold((failure) => emit(PurchaseError('Purchase failed')), (success) => emit(PurchaseSuccess()));
+    result.fold(
+      (failure) {
+        Log.e(runtimeType, 'Purchase failed for ${event.productId}: $failure');
+        emit(PurchaseError('Purchase failed'));
+        emit(ProductsLoaded(currentProducts));
+      },
+      (success) {
+        final coinAmount = int.tryParse(event.productId.split('_').last) ?? 0;
+        Log.d(runtimeType, 'Purchase successful for ${event.productId}, adding $coinAmount coins');
+        emit(PurchaseSuccess(coinAmount: coinAmount));
+        emit(ProductsLoaded(currentProducts));
+      },
+    );
   }
 
   Future<void> _onRestorePurchases(RestorePurchases event, Emitter<InAppPurchaseState> emit) async {
-    emit(PurchaseLoading());
+    final List<ProductEntity> currentProducts =
+        state is ProductsLoaded
+            ? (state as ProductsLoaded).products
+            : state is PurchaseLoading
+            ? (state as PurchaseLoading).products
+            : const [];
+
+    emit(PurchaseLoading(productId: '', products: currentProducts));
+
     final result = await restorePurchases(NoParams());
+    result.fold(
+      (failure) {
+        emit(PurchaseError('Restore failed'));
+        emit(ProductsLoaded(currentProducts));
+      },
+      (success) {
+        emit(RestorePurchasesSuccess());
+        emit(ProductsLoaded(currentProducts));
+      },
+    );
     result.fold((failure) => emit(PurchaseError('Restore failed')), (success) => emit(RestorePurchasesSuccess()));
   }
 
