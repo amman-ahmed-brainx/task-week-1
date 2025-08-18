@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../features/products/presentation/pages/products_page.dart';
-import '../../../features/products/presentation/pages/product_details_page.dart';
+import '../../../features/products/presentation/pages/product_details_wrapper.dart';
+import '../../../features/products/presentation/pages/product_not_found_page.dart';
 import '../../../features/cart/presentation/pages/cart_page.dart';
 import '../../../features/profile/presentation/pages/profile_page.dart';
 import '../../../features/profile/presentation/pages/theme_settings_page.dart';
@@ -12,6 +13,7 @@ import '../widgets/shell_scaffold.dart';
 class AppRouter {
   static const String productsRoute = 'products';
   static const String productDetailsRoute = 'product-details';
+  static const String productNotFoundRoute = 'product-not-found';
   static const String cartRoute = 'cart';
   static const String profileRoute = 'profile';
   static const String inAppPurchaseRoute = 'in-app-purchase';
@@ -34,7 +36,24 @@ class AppRouter {
             path: '/products',
             name: productsRoute,
             pageBuilder: (context, state) => NoTransitionPage<void>(key: state.pageKey, child: const ProductsPage()),
-            routes: [GoRoute(path: ':id', name: productDetailsRoute, builder: (context, state) => ProductDetailsPage(productId: state.pathParameters['id']!))],
+            routes: [
+              GoRoute(
+                path: ':id',
+                name: productDetailsRoute,
+                pageBuilder: (context, state) => MaterialPage<void>(
+                  key: ValueKey('product_details_${state.pathParameters['id']}'),
+                  child: ProductDetailsWrapper(
+                    key: ValueKey('wrapper_${state.pathParameters['id']}'),
+                    productId: state.pathParameters['id']!,
+                  ),
+                ),
+              ),
+              GoRoute(
+                path: 'not-found',
+                name: productNotFoundRoute,
+                builder: (context, state) => const ProductNotFoundPage(),
+              ),
+            ],
           ),
           GoRoute(path: '/cart', name: cartRoute, pageBuilder: (context, state) => NoTransitionPage<void>(key: state.pageKey, child: const CartPage())),
           GoRoute(

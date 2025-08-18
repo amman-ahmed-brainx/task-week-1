@@ -106,4 +106,15 @@ Future<void> init() async {
 
   /// Deeplink Services
   sl.registerLazySingleton<DeeplinkService>(() => DeeplinkServiceImpl());
+
+
+  /// Product Feature (Enhanced for deeplinks)
+  // Repository
+  sl.registerLazySingleton<ProductRepository>(() => ProductRepositoryImpl());
+
+  // Use cases
+  sl.registerLazySingleton(() => GetProductByIdUseCase(sl<ProductRepository>()));
+
+  // Bloc - Register as factory to ensure new instances
+  sl.registerFactory(() => ProductDetailsBloc(getProductById: sl()));
 }
