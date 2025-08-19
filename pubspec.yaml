@@ -50,6 +50,7 @@ dependencies:
   dartz: ^0.10.1
   equatable: ^2.0.5
   in_app_purchase: ^3.2.3
+  app_links: ^6.4.1
 
 dev_dependencies:
   flutter_test:

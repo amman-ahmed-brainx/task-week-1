@@ -21,6 +21,11 @@ import 'features/in_app_purchase/domain/usecases/get_products.dart';
 import 'features/in_app_purchase/domain/usecases/purchase_product.dart';
 import 'features/in_app_purchase/domain/usecases/restore_purchases.dart';
 import 'features/in_app_purchase/presentation/bloc/in_app_purchase_bloc.dart';
+import 'core/services/deeplink/deeplink_service.dart';
+import 'features/products/data/repositories/product_repository_impl.dart';
+import 'features/products/domain/repositories/product_repository.dart';
+import 'features/products/domain/usecases/get_product_by_id_usecase.dart';
+import 'features/products/presentation/bloc/product_details_bloc.dart';
 
 final sl = GetIt.instance;
 
@@ -35,7 +40,11 @@ Future<void> init() async {
 
   /// Register Dio Service as a singleton
   sl.registerLazySingleton<DioService>(() {
-    final cacheOptions = CacheOptions(policy: CachePolicy.noCache, maxStale: const Duration(days: 30), store: MemCacheStore());
+    final cacheOptions = CacheOptions(
+      policy: CachePolicy.noCache,
+      maxStale: const Duration(days: 30),
+      store: MemCacheStore(),
+    );
     return DioService(
       dioClient: sl<Dio>(),
       globalCacheOptions: cacheOptions,
@@ -52,10 +61,14 @@ Future<void> init() async {
   sl.registerLazySingleton<ApiService>(() => ApiService(sl<DioService>()));
 
   // Data sources
-  sl.registerLazySingleton<ItemRemoteDataSource>(() => ItemRemoteDataSourceImpl(apiService: sl<ApiService>()));
+  sl.registerLazySingleton<ItemRemoteDataSource>(
+    () => ItemRemoteDataSourceImpl(apiService: sl<ApiService>()),
+  );
 
   // Repository
-  sl.registerLazySingleton<ItemRepository>(() => ItemRepositoryImpl(remoteDataSource: sl()));
+  sl.registerLazySingleton<ItemRepository>(
+    () => ItemRepositoryImpl(remoteDataSource: sl()),
+  );
 
   // Use cases
   sl.registerLazySingleton(() => GetItemsUseCase(sl()));
@@ -68,10 +81,14 @@ Future<void> init() async {
   sl.registerLazySingleton<InAppPurchase>(() => InAppPurchase.instance);
 
   // Data sources
-  sl.registerLazySingleton<IAPDataSource>(() => IAPDataSourceImpl(sl<InAppPurchase>()));
+  sl.registerLazySingleton<IAPDataSource>(
+    () => IAPDataSourceImpl(sl<InAppPurchase>()),
+  );
 
   // Repository
-  sl.registerLazySingleton<IAPRepository>(() => IAPRepositoryImpl(sl<IAPDataSource>()));
+  sl.registerLazySingleton<IAPRepository>(
+    () => IAPRepositoryImpl(sl<IAPDataSource>()),
+  );
 
   // Use cases
   sl.registerLazySingleton(() => GetProductsUseCase(sl<IAPRepository>()));
@@ -79,5 +96,25 @@ Future<void> init() async {
   sl.registerLazySingleton(() => RestorePurchasesUseCase(sl<IAPRepository>()));
 
   // Bloc
-  sl.registerFactory(() => InAppPurchaseBloc(getProducts: sl(), purchaseProduct: sl(), restorePurchases: sl()));
+  sl.registerFactory(
+    () => InAppPurchaseBloc(
+      getProducts: sl(),
+      purchaseProduct: sl(),
+      restorePurchases: sl(),
+    ),
+  );
+
+  /// Deeplink Services
+  sl.registerLazySingleton<DeeplinkService>(() => DeeplinkServiceImpl());
+
+
+  /// Product Feature (Enhanced for deeplinks)
+  // Repository
+  sl.registerLazySingleton<ProductRepository>(() => ProductRepositoryImpl());
+
+  // Use cases
+  sl.registerLazySingleton(() => GetProductByIdUseCase(sl<ProductRepository>()));
+
+  // Bloc - Register as factory to ensure new instances
+  sl.registerFactory(() => ProductDetailsBloc(getProductById: sl()));
 }

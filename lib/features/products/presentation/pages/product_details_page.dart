@@ -1,27 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../../core/constants/dummy_data.dart';
 import '../../domain/entities/product.dart';
 import '../../../../features/cart/presentation/bloc/cart_bloc.dart';
 
 class ProductDetailsPage extends StatefulWidget {
-  final String productId;
+  final Product product;
+  final bool isRefreshing;
 
-  const ProductDetailsPage({super.key, required this.productId});
+  const ProductDetailsPage({
+    super.key, 
+    required this.product,
+    this.isRefreshing = false,
+  });
 
   @override
   State<ProductDetailsPage> createState() => _ProductDetailsPageState();
 }
 
 class _ProductDetailsPageState extends State<ProductDetailsPage> {
-  late final Product product;
   int selectedImageIndex = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    product = Product.fromJson(dummyProducts.firstWhere((p) => p['id'] == widget.productId));
-  }
+  Product get product => widget.product;
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +30,16 @@ class _ProductDetailsPageState extends State<ProductDetailsPage> {
           SliverAppBar(
             expandedHeight: 300,
             pinned: true,
+            actions: widget.isRefreshing ? [
+              const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ] : null,
             flexibleSpace: FlexibleSpaceBar(
               background: PageView.builder(
                 itemCount: product.images.length,

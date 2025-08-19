@@ -16,3 +16,7 @@ class ServerFailure extends Failure {
 class CacheFailure extends Failure {
   const CacheFailure([super.message, super.stackTrace]);
 }
+
+class ProductNotFoundFailure extends Failure {
+  const ProductNotFoundFailure([super.message, super.stackTrace]);
+}
