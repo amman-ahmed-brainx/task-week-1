@@ -9,6 +9,7 @@ import '../../../features/profile/presentation/pages/profile_page.dart';
 import '../../../features/profile/presentation/pages/theme_settings_page.dart';
 import '../../../features/in_app_purchase/presentation/pages/in_app_purchase_page.dart';
 import '../../../features/profile/presentation/pages/coin_history_page.dart';
+import '../../core/utils/logger/logger.dart';
 import '../widgets/shell_scaffold.dart';
 
 class AppRouter {
@@ -22,13 +23,47 @@ class AppRouter {
   static const String coinHistoryRoute = 'coin-history';
   static const String splashRoute = 'splash';
 
-  static final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
-  static final GlobalKey<NavigatorState> shellNavigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> rootNavigatorKey =
+      GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> shellNavigatorKey =
+      GlobalKey<NavigatorState>();
 
   static final GoRouter router = GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/splash',
     debugLogDiagnostics: true,
+    redirect: (context, state) {
+      Log.d('AppRouter', 'Redirecting to: ${state.matchedLocation}');
+      return null;
+    },
+    errorBuilder: (context, state) {
+      Log.w('AppRouter', 'Route error for: ${state.uri}');
+      if (state.uri.scheme == 'myapp') {
+        Log.d(
+          'AppRouter',
+          'Custom scheme routing error - showing loading state',
+        );
+        return Scaffold(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          body: Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+      return Scaffold(
+        appBar: AppBar(title: const Text('Page Not Found')),
+        body: const Center(
+          child: Text('The requested page could not be found.'),
+        ),
+      );
+    },
     routes: [
       GoRoute(
         path: '/splash',
@@ -42,18 +77,25 @@ class AppRouter {
           GoRoute(
             path: '/products',
             name: productsRoute,
-            pageBuilder: (context, state) => NoTransitionPage<void>(key: state.pageKey, child: const ProductsPage()),
+            pageBuilder:
+                (context, state) => NoTransitionPage<void>(
+                  key: state.pageKey,
+                  child: const ProductsPage(),
+                ),
             routes: [
               GoRoute(
                 path: ':id',
                 name: productDetailsRoute,
-                pageBuilder: (context, state) => MaterialPage<void>(
-                  key: ValueKey('product_details_${state.pathParameters['id']}'),
-                  child: ProductDetailsWrapper(
-                    key: ValueKey('wrapper_${state.pathParameters['id']}'),
-                    productId: state.pathParameters['id']!,
-                  ),
-                ),
+                pageBuilder:
+                    (context, state) => MaterialPage<void>(
+                      key: ValueKey(
+                        'product_details_${state.pathParameters['id']}',
+                      ),
+                      child: ProductDetailsWrapper(
+                        key: ValueKey('wrapper_${state.pathParameters['id']}'),
+                        productId: state.pathParameters['id']!,
+                      ),
+                    ),
               ),
               GoRoute(
                 path: 'not-found',
@@ -62,11 +104,23 @@ class AppRouter {
               ),
             ],
           ),
-          GoRoute(path: '/cart', name: cartRoute, pageBuilder: (context, state) => NoTransitionPage<void>(key: state.pageKey, child: const CartPage())),
+          GoRoute(
+            path: '/cart',
+            name: cartRoute,
+            pageBuilder:
+                (context, state) => NoTransitionPage<void>(
+                  key: state.pageKey,
+                  child: const CartPage(),
+                ),
+          ),
           GoRoute(
             path: '/profile',
             name: profileRoute,
-            pageBuilder: (context, state) => NoTransitionPage<void>(key: state.pageKey, child: const ProfilePage()),
+            pageBuilder:
+                (context, state) => NoTransitionPage<void>(
+                  key: state.pageKey,
+                  child: const ProfilePage(),
+                ),
             routes: [
               GoRoute(
                 path: 'in-app-purchase',
