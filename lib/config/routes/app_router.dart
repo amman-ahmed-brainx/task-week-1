@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'page_transitions.dart';
 import '../../../features/splash/presentation/pages/splash_page.dart';
 import '../../../features/products/presentation/pages/products_page.dart';
 import '../../../features/products/presentation/pages/product_details_wrapper.dart';
@@ -87,14 +88,12 @@ class AppRouter {
                 path: ':id',
                 name: productDetailsRoute,
                 pageBuilder:
-                    (context, state) => MaterialPage<void>(
-                      key: ValueKey(
-                        'product_details_${state.pathParameters['id']}',
-                      ),
+                    (context, state) => SlideAndFadeTransitionPageBuilder.buildSlideAndFadeTransition(
                       child: ProductDetailsWrapper(
                         key: ValueKey('wrapper_${state.pathParameters['id']}'),
                         productId: state.pathParameters['id']!,
                       ),
+                      state: state,
                     ),
               ),
               GoRoute(
