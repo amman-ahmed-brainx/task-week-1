@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../features/splash/presentation/pages/splash_page.dart';
 import '../../../features/products/presentation/pages/products_page.dart';
 import '../../../features/products/presentation/pages/product_details_wrapper.dart';
 import '../../../features/products/presentation/pages/product_not_found_page.dart';
@@ -19,15 +20,21 @@ class AppRouter {
   static const String inAppPurchaseRoute = 'in-app-purchase';
   static const String themeSettingsRoute = 'theme-settings';
   static const String coinHistoryRoute = 'coin-history';
+  static const String splashRoute = 'splash';
 
   static final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
   static final GlobalKey<NavigatorState> shellNavigatorKey = GlobalKey<NavigatorState>();
 
   static final GoRouter router = GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: '/products',
+    initialLocation: '/splash',
     debugLogDiagnostics: true,
     routes: [
+      GoRoute(
+        path: '/splash',
+        name: splashRoute,
+        builder: (context, state) => const SplashPage(),
+      ),
       ShellRoute(
         navigatorKey: shellNavigatorKey,
         builder: (context, state, child) => ShellScaffold(child: child),
